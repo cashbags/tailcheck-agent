@@ -34,11 +34,11 @@ main{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
 .token-logo{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #2b2742;background:#1a1729;flex:none}
 .token-name{font-size:19px;font-weight:850;letter-spacing:-.01em}
 .token-sub{color:#8791A6;font-size:12.5px;margin-top:2px;word-break:break-all}
-.gauge{margin-left:auto;flex:none;text-align:center}
-.gauge svg{transform:rotate(-90deg)}
-.gauge .track{stroke:#262237}.gauge .arc{stroke:url(#gg);stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
-.gauge-num{font-size:23px;font-weight:900;margin-top:-52px}
-.gauge-lab{font-size:10px;color:#8791A6;text-transform:uppercase;letter-spacing:.09em;margin-top:16px}
+.gauge{margin-left:auto;flex:none;text-align:center;position:relative;width:84px}
+.gauge svg{display:block}
+.gauge .track{stroke:#262237}.gauge .arc{transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}
+.gauge-num{position:absolute;top:42px;left:0;right:0;transform:translateY(-50%);font-size:23px;font-weight:900;line-height:1}
+.gauge-lab{font-size:10px;color:#8791A6;text-transform:uppercase;letter-spacing:.09em;margin-top:6px}
 .verdict{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800}
 .v-ok{background:rgba(20,241,149,.14);color:#14F195;border:1px solid rgba(20,241,149,.4)}
 .v-warn{background:rgba(255,194,75,.13);color:#FFC24B;border:1px solid rgba(255,194,75,.4)}
@@ -141,21 +141,33 @@ function renderWatch(){
  :'<p><small>Nothing watched yet. Ask “watch SKR”.</small></p>';
 }
 renderWatch();
-const CIRC=2*Math.PI*34;
+// Gauge geometry (r=34, stroke=8, pathLength=100 so 1 unit = 1% of circle).
+// Round linecaps extend half the stroke width past each dash end, adding
+// CAP_PCT of visible arc; subtract it so the rendered arc (caps included)
+// is exactly score% and the remaining gap is exactly (100-score)%,
+// centred at the top.
+const CAP_PCT=8/(2*Math.PI*34)*100; // 3.7448
+let gaugeSeq=0;
+function gaugeArc(score){
+ const s=Math.max(0,Math.min(100,Number(score)||0));
+ if(s<=CAP_PCT)return{dash:s,cap:'butt',rot:-90+(100-s)*1.8};
+ return{dash:s-CAP_PCT,cap:'round',rot:-90+(100-s)*1.8+CAP_PCT*1.8};
+}
 function memoCard(r){
  const vcls=r.score>=75?'v-ok':r.score>=45?'v-warn':'v-risk';
  const bars=r.breakdown.map(b=>`<div class="row"><span>${esc(b.label)}</span><span class="bar"><i class="${b.status==='ok'?'':b.status}" data-w="${b.factorScore}"></i></span><span>${b.factorScore}</span></div>`).join('');
  const flags=r.flags.length?r.flags.map(f=>`<li>⚠ ${esc(f)}</li>`).join(''):'<li class="ok">✓ No red flags from CoinGecko security, liquidity, holder or pool-age checks.</li>';
  const price=r.priceUsd==null?'n/a':'$'+r.priceUsd.toPrecision(4);
  const age=r.poolAgeHours==null?'n/a':r.poolAgeHours<48?r.poolAgeHours.toFixed(1)+'h':Math.round(r.poolAgeHours/24)+'d';
+ const g=gaugeArc(r.score), gid='gg'+(++gaugeSeq);
  return `<div class="memo-head">
    ${r.imageUrl?`<img class="token-logo" src="${esc(r.imageUrl)}" alt="" onerror="this.remove()">`:''}
    <div><div class="token-name">${esc(r.name)} <span class="grad">${esc(r.symbol)}</span></div>
    <div class="token-sub">${esc(r.address.slice(0,6))}…${esc(r.address.slice(-6))} · Solana mainnet</div>
    <span class="verdict ${vcls}">${esc(r.verdict)}</span></div>
-   <div class="gauge"><svg width="84" height="84" viewBox="0 0 84 84"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs>
+   <div class="gauge"><svg width="84" height="84" viewBox="0 0 84 84"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs>
    <circle class="track" cx="42" cy="42" r="34" fill="none" stroke-width="8"/>
-   <circle class="arc" cx="42" cy="42" r="34" fill="none" stroke-width="8" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}" data-score="${r.score}"/></svg>
+   <circle class="arc" cx="42" cy="42" r="34" fill="none" stroke="url(#${gid})" stroke-width="8" stroke-linecap="${g.cap}" pathLength="100" stroke-dasharray="0 100" transform="rotate(${g.rot} 42 42)" data-dash="${g.dash}"/></svg>
    <div class="gauge-num">${r.score}</div><div class="gauge-lab">/ 100 score</div></div></div>
   <div class="kpis">
    <div class="kpi"><span>Price</span><b>${price}</b></div>
@@ -174,7 +186,7 @@ function memoCard(r){
 function animateCard(el){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   el.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%');
-  const arc=el.querySelector('.arc'); if(arc) arc.style.strokeDashoffset=CIRC*(1-Number(arc.dataset.score)/100);
+  const arc=el.querySelector('.arc'); if(arc){const d=Number(arc.dataset.dash);arc.style.strokeDasharray=d+' '+(100-d);}
  }));
 }
 async function run(text){
