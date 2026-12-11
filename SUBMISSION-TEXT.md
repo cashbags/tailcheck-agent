@@ -1,5 +1,5 @@
-# TailCheck Agent — Long Tail AI Agents submission
-Project: TailCheck Agent — paste a ticker or Solana mint, get a grounded due-diligence memo in chat.
+# Longtail Guard — Long Tail AI Agents submission
+Project: Longtail Guard — paste a ticker or Solana mint, get a grounded due-diligence memo in chat.
 CoinGecko role: onchain token info + pools are the core data (security, holders, liquidity, volume, price); attributed in every memo; no key in frontend/repo, optional server-side proxy.
 Solana use: Solana mainnet onchain data for every check; verify links to GeckoTerminal/Solscan.
 Team X: @damaidams
