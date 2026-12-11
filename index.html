@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TailCheck Agent — Solana token due diligence</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#08070D;color:#EEF1F7}
+header{padding:20px;max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:28px;font-weight:900}.grad{background:linear-gradient(90deg,#9945FF,#14F195);-webkit-background-clip:text;color:transparent}
+main{max-width:980px;margin:auto;padding:0 16px 24px;display:grid;grid-template-columns:1fr 280px;gap:16px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.card{background:#12101B;border:1px solid #262237;border-radius:20px;padding:16px}
+#chat{height:56vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;padding:12px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.45}
+.me{align-self:flex-end;background:linear-gradient(90deg,#9945FF,#14F195);color:#08070D;font-weight:600}
+.agent{align-self:flex-start;background:#1a1729;border:1px solid #262237}
+.score{font-size:42px;font-weight:900}.bar{height:8px;background:#262237;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#9945FF,#14F195)}
+.row{display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:13px;color:#c9cede}
+form{display:flex;gap:10px;margin-top:14px}input{flex:1;background:#08070D;color:#EEF1F7;border:1px solid #262237;border-radius:14px;padding:14px}
+button{background:linear-gradient(90deg,#9945FF,#14F195);border:0;border-radius:14px;padding:12px 18px;font-weight:800;cursor:pointer}
+.chip{background:#1a1729;color:#EEF1F7;border:1px solid #262237;margin:4px 4px 0 0}
+small,a{color:#8791A6}.watch{border-top:1px solid #262237;padding:10px 0}
+</style></head><body>
+<header><div><div class="logo">Tail<span class="grad">Check Agent</span></div><small>Token due diligence in chat · Data by CoinGecko · Solana mainnet</small></div><small>Long Tail · AI Agents</small></header>
+<main>
+<section class="card"><div id="chat"></div>
+<div><button class="chip" data-q="Check SOL">SOL</button><button class="chip" data-q="Check BONK">BONK</button><button class="chip" data-q="Check SKR">SKR</button><button class="chip" data-q="Check WIF">WIF</button></div>
+<form id="f"><input id="q" placeholder="Paste a Solana mint, or ask: check BONK / watch SKR" autocomplete="off"><button>Ask agent</button></form>
+<small>Every number is fetched live and traceable to its source. No API key in this page. Not financial advice.</small></section>
+<aside class="card"><h3>Watchlist monitor</h3><small>Saved locally. Re-check flags liquidity drops, authority changes and score moves.</small><div id="watch"></div><button id="recheck" style="margin-top:12px">Re-check all</button></aside>
+</main>
+<script type="module">
+import { resolveInput, fetchReport, memo, diffWatch, fmtUsd } from './src/agent.mjs';
+const chat=document.querySelector('#chat'), watchEl=document.querySelector('#watch');
+let watch=JSON.parse(localStorage.getItem('tailcheck-watch')||'[]');
+const add=(text,cls='agent',html)=>{const d=document.createElement('div');d.className='msg '+cls;html?d.innerHTML=html:d.textContent=text;chat.append(d);chat.scrollTop=chat.scrollHeight;return d};
+add("I'm TailCheck Agent. Give me a ticker or Solana mint and I'll write a grounded due-diligence memo from CoinGecko onchain data — score, red flags, liquidity, holders, authorities. Try “check BONK” or “watch SKR”.");
+function renderWatch(){watchEl.innerHTML=watch.length?watch.map(w=>`<div class="watch"><b>${w.symbol}</b> ${w.score}/100<br><small>${fmtUsd(w.liquidityUsd)} liquidity · ${new Date(w.checkedAt).toLocaleString()}</small></div>`).join(''):'<p><small>Nothing watched yet. Ask “watch SKR”.</small></p>'}
+renderWatch();
+async function run(text){
+ add(text,'me'); const addr=resolveInput(text);
+ if(!addr){add('I need a known ticker (SOL, BONK, SKR, WIF…) or a Solana mint address.');return}
+ const wait=add('Fetching live CoinGecko onchain data…');
+ try{
+  const r=await fetchReport(addr);
+  const bars=r.breakdown.map(b=>`<div class="row"><span>${b.label}</span><span class="bar"><i style="width:${b.factorScore}%"></i></span><span>${b.factorScore}</span></div>`).join('');
+  wait.innerHTML=`<div class="score">${r.score}<small>/100 · ${r.verdict}</small></div>${bars}<div>${memo(r).replaceAll('\n','<br>')}</div><small><a target="_blank" href="https://www.geckoterminal.com/solana/tokens/${r.address}">Verify on GeckoTerminal (CoinGecko)</a> · <a target="_blank" href="https://solscan.io/token/${r.address}">Solscan</a></small>`;
+  if(/watch/i.test(text)){const prev=watch.find(w=>w.address===r.address);watch=[r,...watch.filter(w=>w.address!==r.address)];localStorage.setItem('tailcheck-watch',JSON.stringify(watch));renderWatch();add(prev?`Watching ${r.symbol}. ${diffWatch(prev,r).join('; ')||'No material change since last check.'}`:`Watching ${r.symbol}. I'll flag liquidity drops, authority changes and score moves on re-check.`)}
+ }catch(e){wait.textContent='⚠ '+e.message}
+ chat.scrollTop=chat.scrollHeight;
+}
+document.querySelector('#f').onsubmit=e=>{e.preventDefault();const v=document.querySelector('#q').value.trim();if(v)run(v);e.target.reset()};
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>run(b.dataset.q));
+document.querySelector('#recheck').onclick=async()=>{if(!watch.length)return add('Watchlist is empty.');for(const w of [...watch]){try{const r=await fetchReport(w.address);const a=diffWatch(w,r);add(`${r.symbol} re-check: ${r.score}/100. ${a.length?'⚠ '+a.join('; '):'No material change.'}`);watch=watch.map(x=>x.address===r.address?r:x)}catch(e){add(w.symbol+': '+e.message)}}localStorage.setItem('tailcheck-watch',JSON.stringify(watch));renderWatch()};
+</script></body></html>
