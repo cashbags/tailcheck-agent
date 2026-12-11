@@ -1,10 +1,10 @@
-# TailCheck Agent
+# Longtail Guard
 
 **Paste a ticker or Solana mint. Get a grounded due-diligence memo in chat.**
 
 Long Tail hackathon entry — **AI Agents track** (Superteam Earn × CoinGecko). Deadline 15 Dec 2026 23:59 UTC.
 
-TailCheck Agent is a token due-diligence agent for Solana long-tail tokens. Ask `check BONK`, `watch SKR`, or paste any mint address: the agent fetches live CoinGecko onchain data, runs the transparent TailCheck scoring engine (reused from [tailcheck-seeker](https://github.com/corruptors/tailcheck-seeker), the Seeker app), and writes a short memo where every number is traceable to its source — no invented figures.
+Longtail Guard is a token due-diligence agent for Solana long-tail tokens. Ask `check BONK`, `watch SKR`, or paste any mint address: the agent fetches live CoinGecko onchain data, runs the transparent TailCheck scoring engine (reused from [tailcheck-seeker](https://github.com/corruptors/tailcheck-seeker), the Seeker app), and writes a short memo where every number is traceable to its source — no invented figures.
 
 ## What it does
 - **Chat due diligence** — ticker or mint in, 0–100 safety score + plain-language red flags out
