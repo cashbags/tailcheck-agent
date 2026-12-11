@@ -1,0 +1,1 @@
+{"name":"tailcheck-agent","version":"1.0.0","type":"module","private":true,"scripts":{"start":"node server.mjs","test":"node --test test/*.test.mjs","live":"node scripts/live-test.mjs"}}
