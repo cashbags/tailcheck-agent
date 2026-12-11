@@ -10,4 +10,4 @@ http.createServer(async(req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
   try{const body=await readFile(join(process.cwd(),file));res.writeHead(200,{'content-type':types[extname(file)]||'application/octet-stream'});res.end(body)}
   catch{res.writeHead(404);res.end('not found')}
-}).listen(process.env.PORT||8787,()=>console.log('TailCheck Agent http://localhost:'+(process.env.PORT||8787)));
+}).listen(process.env.PORT||8787,()=>console.log('Longtail Guard http://localhost:'+(process.env.PORT||8787)));
