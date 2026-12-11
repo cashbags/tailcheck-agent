@@ -4,4 +4,4 @@
 0:50 Paste an unknown mint — red flags in plain language, verify link to GeckoTerminal.
 1:20 "watch SKR" — watchlist saves; Re-check all — change alerts explained.
 1:50 Architecture: CoinGecko core + attribution, no key in frontend, server proxy option, scoring engine shared with TailCheck Seeker.
-2:20 Close: TailCheck Agent — due diligence you can trace.
+2:20 Close: Longtail Guard — due diligence you can trace.
